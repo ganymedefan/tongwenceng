@@ -47,6 +47,7 @@ canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
 .col.open { flex-grow: 3.4; }
 .col .lb { position: absolute; left: var(--pad); top: 0; font-size: 15px; letter-spacing: .02em; display: flex; gap: .6em; transition: opacity .5s; }
 .col .lb i { font-style: normal; color: var(--mute); }
+.col .lb.heat, .col .lb.heat i { color: transparent !important; }
 .cols.hov .col:not(.on) .lb { opacity: .45; }
 
 .col .ti { position: absolute; left: var(--pad); right: var(--pad); top: 42%; transform: translateY(calc(-50% + 18px)); font-size: clamp(48px, 6.6vw, 118px); line-height: .9; letter-spacing: -.02em;
@@ -207,6 +208,8 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(
 // 浮出的大标题：字的热弥散（全站只在这里用一次），颜色跟着当前色卡
 const titleFx = [];
 Promise.all(cols.map((c, i) => heatTitle(c.querySelector('.tt'), PALS[target], { text: ZONES[i].name + (ZONES[i].href ? ' →' : '') }))).then(a => titleFx.push(...a.filter(Boolean)));
+// 每栏顶上的小字（01 关于……）也做成同样的热弥散
+Promise.all(cols.map((c, i) => { const lb = c.querySelector('.lb'); lb.classList.add('heat'); return heatTitle(lb, PALS[target], { text: ZONES[i].no + '\u2002' + ZONES[i].name }); })).then(a => titleFx.push(...a.filter(Boolean)));
 let fxStage = target;
 </script>
 </body>

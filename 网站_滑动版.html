@@ -95,7 +95,7 @@ const wrap = document.getElementById('wrap'), pull = document.getElementById('pu
 // 到了附近才加载
 const frames = [...document.querySelectorAll('iframe[data-src]')];
 // 每次发布换一个版本号：各页地址带上它，手机就不会继续用缓存里的旧页面
-const BUILD = '20261124d'; frames.forEach(f => { f.dataset.src += (f.dataset.src.includes('?') ? '&' : '?') + 'v=' + BUILD; });
+const BUILD = '20261129a'; frames.forEach(f => { f.dataset.src += (f.dataset.src.includes('?') ? '&' : '?') + 'v=' + BUILD; });
 const secs = [...document.querySelectorAll('#wrap > section')];
 // 只开着眼前这一屏和上下相邻的；隔两屏以上的先卸掉，回来再开（iPhone 同时开太多 3D 画面会把正在看的那一页的画面弄没）
 // 问卷那一屏卸掉前记住答到哪张桌子、哪一题，回来接着
@@ -115,6 +115,10 @@ function manage() {
   });
 }
 setInterval(manage, 500);
+// 首屏稳了以后，悄悄把问卷第一张桌子的模型先下好（约 2MB），翻到问卷时就直接从缓存出来；一次只下一个，不抢首屏
+addEventListener('load', () => setTimeout(() => { fetch('./models/office_set_m.glb', { priority: 'low' })
+  .then(r => r.arrayBuffer()).then(() => fetch('./models/pantry_set_m.glb', { priority: 'low' })).then(r => r.arrayBuffer())
+  .then(() => fetch('./models/room_set_m.glb', { priority: 'low' })).catch(() => {}); }, 2500));
 // 某一屏真的翻到眼前了（露出六成以上）：告诉那一页（热像镜子要等这时才请求相机）
 const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target.contentWindow) e.target.contentWindow.postMessage({ tw: 'shown' }, '*'); }), { threshold: 0.6 });
 frames.forEach(f => { seen.observe(f); f.addEventListener('load', () => { const r = f.getBoundingClientRect(); if (r.top < innerHeight * 0.4 && r.bottom > innerHeight * 0.6) f.contentWindow.postMessage({ tw: 'shown' }, '*'); }); });

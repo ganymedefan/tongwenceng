@@ -247,7 +247,7 @@ const traceMat = name => {
 const loadEl = document.createElement('div'); loadEl.id = 'loadTx'; document.body.appendChild(loadEl);
 window.__loadPct = 0; window.__loadErr = '';
 function loadModel() { loadEl.textContent = L('模型加载中', 'Loading the scene'); loadEl.onclick = null;
-new GLTFLoader().load('./models/room_set.glb', g => {
+new GLTFLoader().load('./models/room_set_m.glb', g => {
   g.scene.traverse(o => {
     if (!o.isMesh) return;
     const n = o.material.name.replace(/\.\d+$/, '');

@@ -46,8 +46,8 @@ body:not(.stack) #loadTx{top:50%;left:34%}
 #loadTx.done{opacity:0;pointer-events:none}
 body.stack .col{left:0;right:0;width:auto;top:var(--ct,30vh);bottom:0;transform:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   padding:3.2vh max(20px,6vw) 3vh;z-index:2}
-/* 竖屏：题目栏下面垫白（热光晕画在白上面、字下面） */
-body.stack::after{content:"";position:fixed;left:0;right:0;top:calc(var(--ct,30vh) - 4vh);bottom:0;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.9) 4vh,#fff 6.5vh);pointer-events:none;z-index:0}
+/* 竖屏：题目栏下面垫一层半透明的白，像一张薄纸：后面的东西和淡淡的热弥散透得出来，字照样看得清 */
+body.stack::after{content:"";position:fixed;left:0;right:0;top:calc(var(--ct,30vh) - 4vh);bottom:0;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,var(--va,.2)) 6vh);pointer-events:none;z-index:0}
 body.stack .col>*{max-width:620px}
 body.stack .no{margin-bottom:.9vh;font-size:12px}
 body.stack .tx{font-size:15px;line-height:1.62}
@@ -286,17 +286,17 @@ const finalQuad = new FullScreenQuad(new THREE.ShaderMaterial({
   uniforms: {
     tS: { value: rtS.texture }, tN: { value: rtN[1].texture }, tF: { value: rtF[1].texture }, tW: { value: rtW[1].texture },
     rampA: { value: GRAY.ramp }, rampB: { value: GRAY.ramp }, capA: { value: 1 }, capB: { value: 1 }, edgeA: { value: .5 }, edgeB: { value: .5 },
-    heatA: { value: 0 }, heatB: { value: 0 }, focus: { value: new THREE.Vector2() }, focusR: { value: 300 }, px: { value: new THREE.Vector2() }, spread: { value: new THREE.Vector4(0, 0, 1e5, 1) }, time: { value: 0 },
+    heatA: { value: 0 }, heatB: { value: 0 }, focus: { value: new THREE.Vector2() }, focusR: { value: 300 }, focusY: { value: 1 }, px: { value: new THREE.Vector2() }, spread: { value: new THREE.Vector4(0, 0, 1e5, 1) }, time: { value: 0 },
   },
   vertexShader: VS,
-  fragmentShader: `uniform sampler2D tS, tN, tF, tW, rampA, rampB; uniform float capA, capB, edgeA, edgeB, heatA, heatB, time, focusR; uniform vec2 px, focus; uniform vec4 spread; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tS, tN, tF, tW, rampA, rampB; uniform float capA, capB, edgeA, edgeB, heatA, heatB, time, focusR, focusY; uniform vec2 px, focus; uniform vec4 spread; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
     float field(vec2 uv, float edge, float heat, float cap){
       vec4 S = texture2D(tS, uv), N = texture2D(tN, uv), F = texture2D(tF, uv), W = texture2D(tW, uv);
       // 景深：离主角在画面上的位置越远，轮廓越糊（像 Daybreak 两边的人）
-      float dd = distance(uv / px, focus) / focusR, sh = exp(-dd * dd);
+      vec2 dv = uv / px - focus; dv.y *= dv.y < 0. ? focusY : 1.; float dd = length(dv) / focusR, sh = exp(-dd * dd);   // 竖屏：往下（题目那边）晕得更远
       vec2 qq = uv / px;   // 呼吸：轮廓在不同地方、不同时间，一会儿清楚、一会儿化开（Daybreak 的边就是这样）
       float br = 0.5 + 0.5 * sin(time * 0.7 + vn(qq * 0.006) * 6.28 + vn(qq * 0.0025 + 9.0) * 3.0);
       sh *= mix(0.25, 1.0, smoothstep(0.15, 0.85, br));
@@ -603,7 +603,7 @@ renderer.setAnimationLoop(t => {
     applyView(); if (k >= 1) { limit(camAnim.shot); camAnim = null; controls.enabled = true; }
   }
   FOCUS.value.copy(view.target); TIME.value = t / 1000;
-  { const fp = view.target.clone().project(camera); FU.focus.value.set((fp.x * 0.5 + 0.5) * size.x, (fp.y * 0.5 + 0.5) * size.y); FU.focusR.value = size.y * 0.42; }
+  { const fp = view.target.clone().project(camera); FU.focus.value.set((fp.x * 0.5 + 0.5) * size.x, (fp.y * 0.5 + 0.5) * size.y); FU.focusR.value = size.y * 0.42; FU.focusY.value = frStack ? 0.26 : 1; }
   FU.time.value = t / 1000;
   if (!camAnim) controls.update();
   renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(scene, camera);

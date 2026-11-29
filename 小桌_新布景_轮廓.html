@@ -286,10 +286,11 @@ const finalQuad = new FullScreenQuad(new THREE.ShaderMaterial({
   uniforms: {
     tS: { value: rtS.texture }, tN: { value: rtN[1].texture }, tF: { value: rtF[1].texture }, tW: { value: rtW[1].texture },
     rampA: { value: GRAY.ramp }, rampB: { value: GRAY.ramp }, capA: { value: 1 }, capB: { value: 1 }, edgeA: { value: .5 }, edgeB: { value: .5 },
-    heatA: { value: 0 }, heatB: { value: 0 }, focus: { value: new THREE.Vector2() }, focusR: { value: 300 }, focusY: { value: 1 }, px: { value: new THREE.Vector2() }, spread: { value: new THREE.Vector4(0, 0, 1e5, 1) }, time: { value: 0 },
+    heatA: { value: 0 }, heatB: { value: 0 }, focus: { value: new THREE.Vector2() }, focusR: { value: 300 }, focusY: { value: 1 }, paperY: { value: -1 }, pS: { value: 0 }, pD: { value: 0.5 }, pPh: { value: 0 }, px: { value: new THREE.Vector2() }, spread: { value: new THREE.Vector4(0, 0, 1e5, 1) }, time: { value: 0 },
   },
   vertexShader: VS,
-  fragmentShader: `uniform sampler2D tS, tN, tF, tW, rampA, rampB; uniform float capA, capB, edgeA, edgeB, heatA, heatB, time, focusR, focusY; uniform vec2 px, focus; uniform vec4 spread; varying vec2 vUv;
+  fragmentShader: `#define CURT ${(+Q.get('curt') || 0.35).toFixed(2)}
+    uniform sampler2D tS, tN, tF, tW, rampA, rampB; uniform float capA, capB, edgeA, edgeB, heatA, heatB, time, focusR, focusY, paperY, pS, pD, pPh; uniform vec2 px, focus; uniform vec4 spread; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
@@ -335,6 +336,21 @@ const finalQuad = new FullScreenQuad(new THREE.ShaderMaterial({
       float d = distance(q, spread.xy) + (n - 0.5) * spread.w * 1.6;
       float f = 1.0 - smoothstep(spread.z - spread.w, spread.z + spread.w, d);
       vec3 c = mix(shade(vUv, rampA, capA, edgeA, heatA), shade(vUv, rampB, capB, edgeB, heatB), f);
+      // 竖屏白纸里：白纸上沿压着的那一点东西，它热场最外面那圈淡淡的颜色，像光帘一样一直往下垂；光帘不动，只有里面很慢、很均匀地往下流
+      if (paperY > 0.0 && q.y < paperY + 0.05 / px.y) {
+        float dn = (paperY - q.y) * px.y;
+        float rampIn = smoothstep(-0.05, 0.1, dn);   // 从上沿往下慢慢开始，不切出一条线
+        float sp = 0.15 + 0.15 * pD + 0.05 * pS + max(dn, 0.0) * (0.45 + 0.3 * pS + 0.25 * pD);   // 越强越散；深层更糊，浅层最清楚也只到 0.15 这么清楚                                          // 越往下散得越开
+        float ey = paperY * px.y + 0.015;
+        float tt = 0.0, ws = 0.0;
+        for (int i = -4; i <= 4; i++) { float fi = float(i) / 4.0, w = exp(-fi * fi * 2.0); tt += field(vec2(vUv.x + fi * sp, ey), edgeB, heatB, capB) * w; ws += w; }
+        float x = max(tt / ws, 0.0) * 0.88; x = x < 0.8 ? x : 0.8 + 0.2 * (1.0 - exp(-(x - 0.8) / 0.2));
+        vec3 ec = texture2D(rampB, vec2(0.2, 0.5)).rgb;   // 只用热场最外圈那个淡色，不跟上面东西的颜色
+        float has = smoothstep(0.02, 0.3, x);              // 上面有热的地方才有
+        float flow = 0.85 + 0.15 * vn(vec2(vUv.x * 2.5, vUv.y * 1.6 + pPh));   // 很慢、很匀地往下走；越强走得越快（最快也比原来慢）
+        float fall = exp(-max(dn, 0.0) / (0.18 + 0.22 * pS)) * rampIn;   // 越强往下扩得越远
+        c = mix(c, ec, clamp(flow * fall * has * CURT * 2.0, 0.0, 1.0));
+      }
       float paper = smoothstep(0.985, 0.94, dot(c, vec3(0.333)));
       c += (h(q + floor(time * 10.0) * 17.31) - 0.5) * mix(0.035, 0.11, paper);
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
@@ -357,7 +373,7 @@ function resize() {
   frame(true);
 }
 // 竖屏：题目栏上面那块就是画面；场景中心放在那块的正中间（ctNow 慢慢追 ctWant，换题时场景跟着轻轻挪）
-let frK = 1, frStack = false, ctWant = 0.3, ctNow = 0.3;
+let frK = 1, frStack = false, ctWant = 0.3, ctNow = 0.3, pS = 0, pSW = 0, pD = 0.5, pDW = 0.5, pPh = 0, pLast = 0;
 function frame(snap) {
   if (snap) ctNow = ctWant;
   const f = frStack ? Math.max(0.12, ctNow * 0.5) : 0.5, oy = frStack ? H * frK * (2 * f - 1) : 0;
@@ -376,6 +392,7 @@ let cur = GRAY, spreadAnim = null;
 const setAB = (k, st) => { FU['ramp' + k].value = st.ramp; FU['cap' + k].value = st.cap; FU['edge' + k].value = st.edge; FU['heat' + k].value = st.heat; };
 function go(st, dur = 2400) {
   setAB('A', cur); setAB('B', st); cur = st;
+  pSW = st.heat ? (st.cap - 0.4) / 0.6 : 0; pDW = st.edge;
   const stk = document.body.classList.contains('stack'), diag = Math.hypot(size.x, size.y), cx = size.x * (!stk && !STILL ? 0.67 : 0.5), cy = size.y * (stk ? 0.85 : 0.5);
   FU.spread.value.set(cx, cy, 0, diag * 0.06);
   spreadAnim = { t0: performance.now(), dur, reach: Math.hypot(Math.max(cx, size.x - cx), size.y) + diag * 0.12 };
@@ -592,6 +609,10 @@ renderer.setAnimationLoop(t => {
   if (window.__ready) preFrames++;
   const now = performance.now();
   if (Math.abs(ctWant - ctNow) > 0.0005) { ctNow += (ctWant - ctNow) * 0.06; frame(); }
+  FU.paperY.value = frStack ? size.y * (1 - ctNow + 0.03) : -1;
+  { const dtt = Math.min(0.1, (now - (pLast || now)) / 1000); pLast = now;
+    pS += (pSW - pS) * 0.02; pD += (pDW - pD) * 0.02; pPh += dtt * (0.003 + 0.007 * pS);   // 速度跟着强度慢慢变，不会突然跳
+    FU.pS.value = pS; FU.pD.value = pD; FU.pPh.value = pPh; }
   if (spreadAnim) { const k = Math.min(1, (now - spreadAnim.t0) / spreadAnim.dur); FU.spread.value.z = ease(k) * spreadAnim.reach;
     if (k >= 1) { spreadAnim = null; FU.spread.value.z = 1e5; setAB('A', cur); } }
   if (pulseAnim) { const k = Math.min(1, (now - pulseAnim.t0) / pulseAnim.dur); pulseAnim.m.uniforms.uPulse.value = Math.sin(Math.PI * k) * 1.4;

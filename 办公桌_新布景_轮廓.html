@@ -343,7 +343,8 @@ const finalQuad = new FullScreenQuad(new THREE.ShaderMaterial({
         float sp = 0.15 + 0.15 * pD + 0.05 * pS + max(dn, 0.0) * (0.45 + 0.3 * pS + 0.25 * pD);   // 越强越散；深层更糊，浅层最清楚也只到 0.15 这么清楚                                          // 越往下散得越开
         float ey = paperY * px.y + 0.015;
         float tt = 0.0, ws = 0.0;
-        for (int i = -4; i <= 4; i++) { float fi = float(i) / 4.0, w = exp(-fi * fi * 2.0); tt += field(vec2(vUv.x + fi * sp, ey), edgeB, heatB, capB) * w; ws += w; }
+        float jt = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);   // 每个像素错开一点取样位置：细线化成颗粒，不再一条条
+        for (int i = -6; i <= 6; i++) { float fi = (float(i) + jt - 0.5) / 6.0, w = exp(-fi * fi * 2.0); tt += field(vec2(vUv.x + fi * sp, ey + 0.02 * (jt - 0.5)), edgeB, heatB, capB) * w; ws += w; }
         float x = max(tt / ws, 0.0) * 0.88; x = x < 0.8 ? x : 0.8 + 0.2 * (1.0 - exp(-(x - 0.8) / 0.2));
         vec3 ec = texture2D(rampB, vec2(0.2, 0.5)).rgb;   // 只用热场最外圈那个淡色，不跟上面东西的颜色
         float has = smoothstep(0.02, 0.3, x);              // 上面有热的地方才有

@@ -1,0 +1,17 @@
+纸纹_Paper001.png
+  来源：ambientCG「Paper 001」（白纸，2K-JPG 包里的 Color 图）
+  网址：https://ambientcg.com/view?id=Paper001
+  授权：CC0 1.0（公共领域，可商用，不用署名）https://docs.ambientcg.com/license
+  处理：转灰度 → 减去大半径（40px，环绕）模糊去掉光照起伏 → 归一化到中灰 128 ± 42
+        → 2048×1201，左右上下能无缝平铺
+  2026-12-09 下载；原图在 ambientCG_Paper001/
+
+纸纹_硫酸纸_BnF.png（试稿默认用这张）
+  来源：法国国家图书馆（BnF）藏，Pierre Savorgnan de Brazza 等《Croquis d'itinéraires ou tracés de rivières sur calque》
+        1878–1886 年描图纸（calque）扫描，第 32/42 张（几乎空白的一张）
+  网址：https://commons.wikimedia.org/wiki/File:Pierre_Savorgnan_de_Brazza._Croquis_d%27itin%C3%A9raires_ou_trac%C3%A9s_de_rivi%C3%A8res_sur_calque,_en_tr%C3%A8s_mauvais_%C3%A9tat,_par_Jules_Hansen_d%27apr%C3%A8s_Brazza_ou_par_Ponel_(rivi%C3%A8re_Nkeni),_Decazes_(Diele,_Alima..._-_btv1b10874968w_(32_of_42).jpg
+  授权：公有领域（Public domain），可商用，不用署名（要写可写"Bibliothèque nationale de France"）
+  原图：5283×5276，400dpi，2.0 MB → BnF_calque_Brazza_32/brazza_calque_32of42.jpg
+  处理：取没字、没划痕、没破洞的一块（x 1100–3800, y 2850–4200）→ 减去大半径（120px）模糊去掉扫描明暗
+        → 去小杂点和墨点 → 周期＋平滑分解去接缝 → 频域缩到 2048×1024 → 归一化到中灰 128 ± 42；左右上下无缝
+  2026-12-09 下载
